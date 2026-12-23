@@ -1,0 +1,10 @@
+# Clips of identifiable people and datasets we may not redistribute: never commit
+/data/
+
+.venv/
+__pycache__/
+*.aux
+*.log
+*.out
+*.toc
+/multimodal_data_deception_detection.pdf
