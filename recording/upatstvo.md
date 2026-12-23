@@ -33,6 +33,7 @@
 .venv/bin/python manifest.py
 .venv/bin/python features.py data/mk.csv data/mk_features.csv
 .venv/bin/python embed.py data/mk_features.csv
+.venv/bin/python deep.py data/trial_features.csv data/mk_features.csv
 .venv/bin/python evaluate.py data/trial_features.csv data/mk_features.csv
 ```
 

@@ -1,6 +1,6 @@
-"""Extract one row of audio (a_*) and video (v_*) features per clip.
+"""Extract one row of audio (a_*) and video (v_*) features per clip, and the face track over time for deep.py.
 
-Usage: python features.py data/trial.csv data/trial_features.csv
+Usage: python features.py data/trial.csv data/trial_features.csv    (also writes data/trial_face.npz)
 """
 import subprocess
 import sys
@@ -16,6 +16,13 @@ from mediapipe.tasks.python import BaseOptions, vision
 SR = 16000
 FPS = 10  # enough to catch most blinks (100-400 ms)
 MODEL = "models/face_landmarker.task"
+HEAD = ["pitch", "yaw", "roll"]
+
+
+def track_file(table, kind):
+    """data/trial_features.csv, "face" -> data/trial_face.npz: one array (time, values) per clip path."""
+    assert table.endswith("_features.csv"), f"{table}: the name must end in _features.csv"
+    return table.removesuffix("features.csv") + f"{kind}.npz"
 
 
 def runs(mask):
@@ -63,8 +70,8 @@ def audio_features(path):
     return f
 
 
-def video_features(path):
-    """Face expression, gaze, blink and head-movement statistics; {} if no usable face."""
+def face_track(path):
+    """Face expression, gaze and head angles at FPS, only for frames with a face; no rows if there is no usable face."""
     options = vision.FaceLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=MODEL), running_mode=vision.RunningMode.VIDEO,
         num_faces=4, output_face_blendshapes=True, output_facial_transformation_matrixes=True)
@@ -95,9 +102,16 @@ def video_features(path):
             angles.append(cv2.RQDecomp3x3(np.asarray(r.facial_transformation_matrixes[k])[:3, :3])[0])
     cap.release()
     if len(shapes) < 2 * FPS:
-        return {}
+        return pd.DataFrame()
     s = pd.DataFrame(shapes).drop(columns="_neutral", errors="ignore")
-    a = pd.DataFrame(angles, columns=["pitch", "yaw", "roll"])
+    return s.join(pd.DataFrame(angles, columns=HEAD))
+
+
+def video_features(track):
+    """Statistics of a face track; {} if it is empty."""
+    if track.empty:
+        return {}
+    s, a = track.drop(columns=HEAD), track[HEAD]
     f = {f"v_{c}_{stat}": v for stat in ("mean", "std") for c, v in getattr(s, stat)().items()}
     f |= {f"v_head_{c}_std": v for c, v in a.std().items()}
     f |= {f"v_head_{c}_speed": v for c, v in a.diff().abs().median().items()}
@@ -107,14 +121,16 @@ def video_features(path):
 
 
 def extract(path):
-    return {"path": path} | audio_features(path) | video_features(path)
+    track = face_track(path)
+    return {"path": path} | audio_features(path) | video_features(track), track.to_numpy(np.float32)
 
 
 if __name__ == "__main__":
     src, dst = sys.argv[1:]
     clips = pd.read_csv(src)
     with Pool(6) as pool:
-        rows = list(pool.imap(extract, clips.path))
+        rows, tracks = zip(*pool.imap(extract, clips.path))
+    np.savez_compressed(track_file(dst, "face"), **dict(zip(clips.path, tracks)))
     df = clips.merge(pd.DataFrame(rows), on="path", validate="1:1")
     df.to_csv(dst, index=False)
     print(f"{dst}: {df.shape[0]} clips, {df.filter(regex='^[av]_').shape[1]} features, "

@@ -4,14 +4,16 @@ import subprocess
 import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-import pandas as pd
+import numpy as np
+from joblib import Parallel, delayed
 
-from evaluate import MODALITIES, pipeline
-from features import extract
+import embed
+from deep import VARIANTS, fit, load, predict, scaled
+from features import face_track
 
 LIMIT = 200 * 1024 * 1024
-# Accuracy on unseen court cases, from evaluate.py. Update when the features or data change.
-TESTED = {"audio": 67, "video": 42, "both": 44}
+# Accuracy on unseen court cases, from deep.py. Update when the features or data change.
+TESTED = {"audio": 54, "video": 38, "both": 52}
 NAMES = {"audio": "Аудио", "video": "Видео", "both": "Аудио + видео"}
 
 PAGE = """<!doctype html><html lang="mk"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -59,21 +61,27 @@ class Handler(BaseHTTPRequestHandler):
             f.write(self.rfile.read(size))
             f.flush()
             try:
-                row = pd.DataFrame([extract(f.name)]).reindex(columns=TRAIN.columns)
+                clip = {"speech": embed.embed(f.name)[1], "face": face_track(f.name).to_numpy(np.float32)}
             except (ValueError, subprocess.CalledProcessError):
                 return self.reply(422, json.dumps({"error": "Нема употреблив звук или форматот не е поддржан."}))
-        has_face = row.filter(regex="^v_").notna().any(axis=None)
+        has_face = len(clip["face"]) > 0
+        if not has_face:
+            clip["face"] = CLIPS[0]["face"][:0]
+        clip = scaled([clip], by=CLIPS)
         result = []
-        for m, clf in CLASSIFIERS.items():
+        for v, net in NETWORKS.items():
             text = "нема доволно видливо лице"
-            if m == "audio" or has_face:
-                text = "лага" if clf.predict(row.filter(regex=MODALITIES[m]))[0] else "вистина"
-            result.append({"name": NAMES[m], "result": text, "tested": TESTED[m]})
+            if v == "audio" or has_face:
+                text = "лага" if predict(net, clip, v)[0] else "вистина"
+            result.append({"name": NAMES[v], "result": text, "tested": TESTED[v]})
         self.reply(200, json.dumps(result))
 
 
 if __name__ == "__main__":
-    TRAIN = pd.read_csv("data/trial_features.csv")
-    CLASSIFIERS = {m: pipeline("logistic").fit(TRAIN.filter(regex=c), TRAIN.label) for m, c in MODALITIES.items() if m in NAMES}
+    print("Се тренира мрежата...")
+    df, CLIPS = load("data/trial_features.csv")
+    known = scaled(CLIPS)
+    NETWORKS = dict(zip(VARIANTS, Parallel(n_jobs=3)(delayed(fit)(known, df.label, v, 0) for v in VARIANTS)))
+    embed.load()
     print("http://127.0.0.1:8000")
     HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
