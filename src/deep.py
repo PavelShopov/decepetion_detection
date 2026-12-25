@@ -60,12 +60,18 @@ def load(table):
     return df, clips
 
 
-def scaled(clips, by=None):
-    """Z-score every value over all steps of `by` (default: the clips themselves). Never uses labels."""
+def scale_stats(clips):
+    """Mean and deviation of every value over all steps. Never uses labels."""
     stats = {}
     for kind in clips[0]:
-        x = np.concatenate([c[kind] for c in by or clips])
+        x = np.concatenate([c[kind] for c in clips])
         stats[kind] = (x.mean(0), x.std(0) + 1e-6) if len(x) else (0, 1)
+    return stats
+
+
+def scaled(clips, by=None, stats=None):
+    """Z-score every value with `stats`, or those of `by` (default: the clips themselves)."""
+    stats = stats or scale_stats(by or clips)
     return [{k: ((c[k] - m) / s).astype(np.float32) for k, (m, s) in stats.items()} for c in clips]
 
 
@@ -120,6 +126,23 @@ def train_and_predict(train, y, test, variant, seed, weight=None):
     known = scaled(train)
     net = fit(known, y, variant, seed, weight)
     return predict(net, scaled(test, by=train), variant), (predict(net, known, variant) == y).mean()
+
+
+def save(path, nets, stats):
+    """Weights of every network and the scaling they were trained with."""
+    torch.save({"stats": {k: [torch.from_numpy(x) for x in s] for k, s in stats.items()},
+                "nets": {v: net.state_dict() for v, net in nets.items()}}, path)
+
+
+def restore(path):
+    saved = torch.load(path, weights_only=True)
+    stats = {k: [x.numpy() for x in s] for k, s in saved["stats"].items()}
+    nets = {}
+    for v, weights in saved["nets"].items():
+        nets[v] = Network([len(stats[k][0]) for k in VARIANTS[v]])
+        nets[v].load_state_dict(weights)
+        nets[v].eval()
+    return nets, stats
 
 
 def take(clips, rows):

@@ -3,14 +3,17 @@ import json
 import subprocess
 import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import numpy as np
 from joblib import Parallel, delayed
 
 import embed
-from deep import VARIANTS, fit, load, predict, scaled
+from deep import VARIANTS, fit, load, predict, restore, save, scale_stats, scaled
 from features import face_track
 
+# Delete this file to retrain after the features, data or network change.
+WEIGHTS = Path("models/network.pt")
 LIMIT = 200 * 1024 * 1024
 # Accuracy on unseen court cases, from deep.py. Update when the features or data change.
 TESTED = {"audio": 54, "video": 38, "both": 52}
@@ -66,8 +69,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(422, json.dumps({"error": "Нема употреблив звук или форматот не е поддржан."}))
         has_face = len(clip["face"]) > 0
         if not has_face:
-            clip["face"] = CLIPS[0]["face"][:0]
-        clip = scaled([clip], by=CLIPS)
+            clip["face"] = np.zeros((0, len(STATS["face"][0])), np.float32)
+        clip = scaled([clip], stats=STATS)
         result = []
         for v, net in NETWORKS.items():
             text = "нема доволно видливо лице"
@@ -78,10 +81,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Се тренира мрежата...")
-    df, CLIPS = load("data/trial_features.csv")
-    known = scaled(CLIPS)
-    NETWORKS = dict(zip(VARIANTS, Parallel(n_jobs=3)(delayed(fit)(known, df.label, v, 0) for v in VARIANTS)))
+    if not WEIGHTS.exists():
+        print("Се тренира мрежата...")
+        df, clips = load("data/trial_features.csv")
+        stats = scale_stats(clips)
+        known = scaled(clips, stats=stats)
+        save(WEIGHTS, dict(zip(VARIANTS, Parallel(n_jobs=3)(delayed(fit)(known, df.label, v, 0) for v in VARIANTS))), stats)
+    NETWORKS, STATS = restore(WEIGHTS)
     embed.load()
     print("http://127.0.0.1:8000")
     HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()

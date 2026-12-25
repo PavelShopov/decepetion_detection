@@ -10,5 +10,6 @@ __pycache__/
 /paper/multimodal_data_deception_detection.pdf
 # Names and email addresses
 /emails.md
+.*.sw?
 /CLAUDE.md
 /HANDOVER.md

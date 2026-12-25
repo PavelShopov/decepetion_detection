@@ -1,5 +1,6 @@
 """Self-check on synthetic data with a known answer: python tests/test_deep.py"""
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +8,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
-from deep import VARIANTS, cross_validate, fit, predict, speaker_scaled, transfer
+from deep import VARIANTS, cross_validate, fit, predict, restore, save, scale_stats, speaker_scaled, transfer
 
 rng = np.random.default_rng(0)
 
@@ -42,6 +43,14 @@ df, clips = signal
 clips[0]["face"] = clips[0]["face"][:0]
 net = fit(clips, df.label, "both", 0)
 assert (predict(net, clips, "both") == np.concatenate([predict(net, [c], "both") for c in clips])).all()
+
+# Saved networks and scaling come back unchanged.
+stats = scale_stats(clips)
+with tempfile.NamedTemporaryFile(suffix=".pt") as f:
+    save(f.name, {"both": net}, stats)
+    nets, again = restore(f.name)
+assert all(np.array_equal(a, b) for k in stats for a, b in zip(stats[k], again[k]))
+assert (predict(nets["both"], clips, "both") == predict(net, clips, "both")).all()
 
 # Each speaker is centred on their own clips.
 parts = speaker_scaled(clips, df.group)
