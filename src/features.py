@@ -1,6 +1,6 @@
 """Extract one row of audio (a_*) and video (v_*) features per clip, and the face track over time for deep.py.
 
-Usage: python features.py data/trial.csv data/trial_features.csv    (also writes data/trial_face.npz)
+Usage: python src/features.py data/trial.csv data/trial_features.csv    (also writes data/trial_face.npz)
 """
 import subprocess
 import sys

@@ -1,6 +1,6 @@
 """Add pretrained multilingual speech features (x_*, XLS-R) to a table made by features.py, and save them over time.
 
-Usage: python embed.py data/trial_features.csv    (also writes data/trial_speech.npz for deep.py)
+Usage: python src/embed.py data/trial_features.csv    (also writes data/trial_speech.npz for deep.py)
 """
 import sys
 from multiprocessing import get_context

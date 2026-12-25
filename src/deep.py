@@ -1,7 +1,7 @@
 """Neural network for lie detection from speech (XLS-R) and face tracks over time.
 
-python deep.py data/trial_features.csv                         English, no case in both train and test
-python deep.py data/trial_features.csv data/mk_features.csv    transfer to Macedonian
+python src/deep.py data/trial_features.csv                         English, no case in both train and test
+python src/deep.py data/trial_features.csv data/mk_features.csv    transfer to Macedonian
 """
 import sys
 

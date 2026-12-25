@@ -30,11 +30,11 @@
 Ставете ги во `data/mk/` со име `P01_T_01.mp4`: шифра, `T` (вистина) или `L` (лага), број на прашање. Потоа:
 
 ```sh
-.venv/bin/python manifest.py
-.venv/bin/python features.py data/mk.csv data/mk_features.csv
-.venv/bin/python embed.py data/mk_features.csv
-.venv/bin/python deep.py data/trial_features.csv data/mk_features.csv
-.venv/bin/python evaluate.py data/trial_features.csv data/mk_features.csv
+.venv/bin/python src/manifest.py
+.venv/bin/python src/features.py data/mk.csv data/mk_features.csv
+.venv/bin/python src/embed.py data/mk_features.csv
+.venv/bin/python src/deep.py data/trial_features.csv data/mk_features.csv
+.venv/bin/python src/evaluate.py data/trial_features.csv data/mk_features.csv
 ```
 
 ## Проценка од луѓе (по снимањето)

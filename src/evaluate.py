@@ -1,7 +1,7 @@
 """Evaluate lie detection from extracted features.
 
-python evaluate.py data/trial_features.csv                         English, no case in both train and test
-python evaluate.py data/trial_features.csv data/mk_features.csv    transfer to Macedonian
+python src/evaluate.py data/trial_features.csv                         English, no case in both train and test
+python src/evaluate.py data/trial_features.csv data/mk_features.csv    transfer to Macedonian
 """
 import sys
 

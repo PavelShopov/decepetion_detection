@@ -1,6 +1,6 @@
 """Does training on several datasets transfer better than training on one, with the same number of clips?
 
-python multisource.py TARGET_features.csv SOURCE1_features.csv SOURCE2_features.csv ...
+python src/multisource.py TARGET_features.csv SOURCE1_features.csv SOURCE2_features.csv ...
 
 The target is only ever tested on. Rotate it to leave each dataset out in turn; Macedonian must only be a target.
 """

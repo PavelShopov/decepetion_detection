@@ -1,8 +1,12 @@
-"""Self-check on synthetic data with a known answer: python test_evaluate.py"""
+"""Self-check on synthetic data with a known answer: python tests/test_evaluate.py"""
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import LeaveOneGroupOut, StratifiedGroupKFold
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from evaluate import cross_validate, speaker_normalised, transfer
 from features import runs
 

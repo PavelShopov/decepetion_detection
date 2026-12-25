@@ -1,4 +1,4 @@
-"""Local demo: python demo.py, then open http://127.0.0.1:8000"""
+"""Local demo: python src/demo.py, then open http://127.0.0.1:8000"""
 import json
 import subprocess
 import tempfile

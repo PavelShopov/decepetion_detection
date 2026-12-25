@@ -1,8 +1,12 @@
-"""Self-check on synthetic data with a known answer: python test_deep.py"""
+"""Self-check on synthetic data with a known answer: python tests/test_deep.py"""
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from deep import VARIANTS, cross_validate, fit, predict, speaker_scaled, transfer
 
 rng = np.random.default_rng(0)

@@ -1,7 +1,11 @@
-"""Self-check on synthetic data with a known answer: python test_multisource.py"""
+"""Self-check on synthetic data with a known answer: python tests/test_multisource.py"""
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 from multisource import compare, sample
 
 rng = np.random.default_rng(0)
